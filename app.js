@@ -21,6 +21,12 @@ function setView(fn){fn();try{localStorage.setItem(VK,JSON.stringify(view))}catc
 const freeIds=g=>{const s=new Set(gd(g).map(c=>c.id));return view.hid.filter(x=>!s.has(x))};
 function viewAll(g,on){setView(()=>view={offs:[...view.offs.filter(x=>x!==g),...(on?[]:[g])],hid:freeIds(g)})}
 function viewOne(id,on){setView(()=>{const g=C(id).grp;if(view.offs.includes(g))view={offs:view.offs.filter(x=>x!==g),hid:[...freeIds(g),...gd(g).map(c=>c.id)]};view.hid=view.hid.filter(x=>x!==id);if(!on)view.hid.push(id);if(gd(g).every(c=>view.hid.includes(c.id)))view={offs:[...view.offs,g],hid:freeIds(g)}})}
+// 코스 경로선 켜기/끄기 (기기마다 기억)
+const LK='baesong-lines';let ln={all:true,off:[]};try{const v=JSON.parse(localStorage.getItem(LK));if(v&&Array.isArray(v.off))ln={all:v.all!==false,off:v.off}}catch{}
+const lineOn=k=>ln.all&&!ln.off.includes(k.id);
+function setLine(fn){fn();try{localStorage.setItem(LK,JSON.stringify(ln))}catch{}side();lines();legend()}
+function lineAll(on){setLine(()=>ln={all:on,off:[]})}
+function lineOne(id){setLine(()=>{if(!ln.all)ln={all:true,off:S.courses.map(k=>k.id).filter(x=>x!==id)};else ln.off=ln.off.includes(id)?ln.off.filter(x=>x!==id):[...ln.off,id];if(S.courses.every(k=>ln.off.includes(k.id)))ln={all:false,off:[]}})}
 const copyS=x=>JSON.parse(JSON.stringify(x));
 
 // ---------- 깃발
@@ -95,7 +101,7 @@ function courseHTML(){const free=S.cust.filter(c=>!owner(c.id)&&vis(c)),cur=K(se
   return setup()+`<div class="row"><button class="go grow" data-a="auto">자동으로 나누기</button><button data-a="addk">+ 코스</button></div>
   <div class="depot"><b>${S.depot?'출발지: '+esc(S.depot.n):'출발지가 아직 없습니다'}</b><button data-a="depot">${S.depot?'바꾸기':'출발지 정하기'}</button></div>
   ${gs().length?`<div class="gdc">${gs().map(g=>gdBar(g,true)).join('')}</div>`:''}<p class="hint">${cur?`지도에서 깃발을 누르면 <b>${esc(cur.name)}</b>에 담기고, 다시 누르면 빠집니다.`:'코스를 고르면 깃발을 눌러 담을 수 있습니다.'}</p>`+
-  S.courses.map(k=>{const on=k.id===sel,n=k.stops.length,t=sumText(k);return `<section class="course${on?' on':''}" style="--c:${k.color}"><button class="chead" data-a="sel" data-k="${esc(k.id)}" aria-expanded="${on}"><span class="dot"></span><b>${esc(k.name)}</b><span>${n}곳${t?' · '+t:''}</span></button>${on?inner(k):''}</section>`}).join('')+
+  S.courses.map(k=>{const on=k.id===sel,n=k.stops.length,t=sumText(k);return `<section class="course${on?' on':''}" style="--c:${k.color}"><div class="ch"><button class="chead" data-a="sel" data-k="${esc(k.id)}" aria-expanded="${on}"><span class="dot"></span><b>${esc(k.name)}</b><span>${n}곳${t?' · '+t:''}</span></button><button class="ln" data-a="line" data-k="${esc(k.id)}" aria-pressed="${lineOn(k)}" title="지도에서 경로선 켜기/끄기" aria-label="${esc(k.name)} 경로선">선</button></div>${on?inner(k):''}</section>`}).join('')+
   `<p class="hint">미배정 ${free.length}곳 <button data-a="showfree" style="margin-left:6px">목록 보기</button></p>`}
 function nav(k){const ls=kakaoLinks(k);return ls.length?`<div class="acts">${ls.map((l,i)=>`<a class="btn" target="_blank" rel="noopener" href="${esc(l)}">카카오맵 길찾기${ls.length>1?' '+(i+1):''}</a>`).join('')}</div>`:''}
 function inner(k){const r=k.stops.length?road(k):null,dis=n=>k.stops.length<n?'disabled':'';
@@ -128,6 +134,7 @@ async function copy(t){try{await navigator.clipboard.writeText(t);toast('복사�
 // ---------- 누르기
 function act(e){const b=e.target.closest('[data-a]');if(!b)return;const d=b.dataset,i=+d.i,swap=(x,y)=>change(()=>{const s=K(sel).stops;[s[x],s[y]]=[s[y],s[x]]});
   ({sel(){sel=sel===d.k?null:d.k;closePop();draw();if(sel)fit(route(K(sel)))},
+  line(){lineOne(d.k)},
   addk(){change(()=>{const n={id:uid(),name:newName(),color:nextColor(),sort:0,stops:[],driver:null};S.courses.push(n);sel=n.id})},
   delk(){const n=K(sel).name;change(()=>{S.courses=S.courses.filter(x=>x.id!==sel);sel=null},`${n} 삭제했습니다`)},
   clear(){const n=K(sel).name;change(()=>K(sel).stops=[],`${n} 비웠습니다`)},
@@ -141,7 +148,7 @@ function act(e){const b=e.target.closest('[data-a]');if(!b)return;const d=b.data
   brush(){brush=!brush;closePop();legend();bar()},popx(){closePop()},
   put(){const o=owner(d.c);change(()=>{S.courses.forEach(k=>k.stops=k.stops.filter(x=>x!==d.c));if(o?.id!==d.k)K(d.k).stops.push(d.c)});info(at(placeKey(C(d.c))))}})[d.a]?.()}
 document.addEventListener('click',act);
-document.addEventListener('change',e=>{const d=e.target.dataset;if(d?.gg)viewAll(d.gg,e.target.checked);if(d?.gd)viewOne(d.gd,e.target.checked)});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d?.line)lineAll(e.target.checked);if(d?.gg)viewAll(d.gg,e.target.checked);if(d?.gd)viewOne(d.gd,e.target.checked)});
 function del(id){const n=C(id).n;closePop();change(()=>{S.cust=S.cust.filter(c=>c.id!==id);S.courses.forEach(k=>k.stops=k.stops.filter(x=>x!==id))},`${n} 삭제했습니다`)}
 for(const t of['course','cust'])$('#tab-'+t).onclick=()=>{tab=t;side();$('#body').scrollTop=0};$('#undo').onclick=undo;
 const B=$('#body'),li=e=>e.target.closest?.('.stop');let from=null;
@@ -212,7 +219,7 @@ function driverBox(){box(`<h2>기사님 계정</h2><p style="margin:0">기사님
 // ---------- 카카오 지도
 const LL=p=>new kakao.maps.LatLng(p.lat,p.lng);
 function bar(){const t=pick?'지도를 눌러 위치를 찍으세요':brush?'깃발을 누르면 긴급이 달리고, 다시 누르면 떼어집니다':'';$('#bar').innerHTML=t?`<div><span>${t}</span><button id="p-no">${pick?'취소':'끝내기'}</button></div>`:'';if(t)$('#p-no').onclick=()=>{if(pick)pick.no();else{brush=null;legend();bar()}};map?.setCursor(pick?'crosshair':'')}
-function legend(){const n=S.cust.filter(c=>c.lat!==null&&c.speed==='urgent'&&vis(c)).length;$('#legend').innerHTML=(admin?`<button class="ug" data-a="brush" aria-pressed="${!!brush}" title="누른 뒤 깃발을 누르면 긴급이 달립니다"><b class="ur">긴급</b>${n}</button><button class="go add" data-a="addc">+ 업체 추가</button>`:n?`<span class="ug"><b class="ur">긴급</b>${n}</span>`:'')+(admin?gs().map(g=>`<label class="gl"><input type="checkbox" data-gg="${esc(g)}" ${gd(g).some(shown)?'checked':''}>${svg(g,'','#30363f',18)}${esc(g)}</label>`).join(''):'')}
+function legend(){const n=S.cust.filter(c=>c.lat!==null&&c.speed==='urgent'&&vis(c)).length;$('#legend').innerHTML=(admin?`<button class="ug" data-a="brush" aria-pressed="${!!brush}" title="누른 뒤 깃발을 누르면 긴급이 달립니다"><b class="ur">긴급</b>${n}</button><button class="go add" data-a="addc">+ 업체 추가</button>`:n?`<span class="ug"><b class="ur">긴급</b>${n}</span>`:'')+(admin?gs().map(g=>`<label class="gl"><input type="checkbox" data-gg="${esc(g)}" ${gd(g).some(shown)?'checked':''}>${svg(g,'','#30363f',18)}${esc(g)}</label>`).join(''):'')+(S.courses.some(k=>k.stops.length)?`<label class="gl"><input type="checkbox" data-line="all" ${S.courses.some(lineOn)?'checked':''}>경로선</label>`:'')}
 const at=key=>S.cust.filter(c=>c.lat!==null&&vis(c)&&placeKey(c)===key);
 const top3=cs=>['urgent','normal','slow'].find(s=>cs.some(c=>c.speed===s));
 function flagsDraw(){if(!map)return;const g=new Map();for(const c of S.cust)if(c.lat!==null&&vis(c)){const k=placeKey(c);g.has(k)?g.get(k).push(c):g.set(k,[c])}
@@ -248,7 +255,7 @@ function goTo(p,l){if(!map)return;if(map.getLevel()>l)map.setLevel(l);map.setCen
 function fly(id){const c=C(id);if(c.lat===null)return admin&&custBox(c);hit=id;flagsDraw();goTo(c,4);if(tab==='cust'||!admin)info([c])}
 function fit(p){if(!map||!p.length)return;if(p.length===1)return goTo(p[0],4);const b=new kakao.maps.LatLngBounds();p.forEach(x=>b.extend(LL(x)));map.setBounds(b,70,50,50,50)}
 function fitAll(){fit(admin?S.cust.filter(c=>c.lat!==null&&vis(c)&&km(c,HUB)<17):S.courses.flatMap(route))}
-function lines(){if(!map)return;linesOn.forEach(l=>l.setMap(null));linesOn=S.courses.flatMap(k=>{const p=route(k);if(p.length<2)return[];const r=road(k),real=r?.path,path=[];if(real)for(let i=0;i<real.length;i+=2)path.push(new kakao.maps.LatLng(real[i+1],real[i]));else p.forEach(x=>path.push(LL(x)));
+function lines(){if(!map)return;linesOn.forEach(l=>l.setMap(null));linesOn=S.courses.filter(lineOn).flatMap(k=>{const p=route(k);if(p.length<2)return[];const r=road(k),real=r?.path,path=[];if(real)for(let i=0;i<real.length;i+=2)path.push(new kakao.maps.LatLng(real[i+1],real[i]));else p.forEach(x=>path.push(LL(x)));
   const on=!sel||sel===k.id,l=new kakao.maps.Polyline({path,strokeColor:k.color,strokeWeight:on?5:3,strokeOpacity:on?.85:.25,strokeStyle:real?'solid':'shortdash',zIndex:on?2:1});l.setMap(map);return[l]})}
 function noMap(t,btn){const n=$('#note');n.hidden=false;n.innerHTML=`<b>${t}</b>`+(btn&&admin?'<div style="margin-top:8px"><button class="go" id="n-k">카카오 지도 키 넣기</button></div>':'');if($('#n-k'))$('#n-k').onclick=keyBox}
 function mapStart(){if(!jsKey)return noMap('카카오 지도 키를 넣으면 지도가 나옵니다.',true);const s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&libraries=services&appkey='+encodeURIComponent(jsKey);
