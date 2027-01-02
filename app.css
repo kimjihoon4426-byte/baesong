@@ -95,3 +95,11 @@ select{width:100%;height:42px;border:1px solid #b9bec6;border-radius:8px;padding
 #find-r li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:4px 0}#find-r li:first-child{border:0}#find-r .nm{display:flex;align-items:center;gap:9px;min-height:44px;text-decoration:none}#find-r .nm svg{flex:none}#find-r .go{flex:none}#find-r .hint{margin:0;padding:10px 4px;display:block}
 #legend{top:66px}#bar{top:114px}
 @media(max-width:760px){#find{left:6px;top:6px;width:calc(100% - 52px)}#find-q{height:42px}#find-x{min-height:36px}#find-r{top:46px;max-height:44vh}#legend{top:54px}#bar{top:136px}#toast{top:56px}}
+.ur,.sl{display:inline-block;background:#e02020;color:#fff;font-size:12px;font-weight:800;line-height:1.25;border-radius:4px;padding:1px 5px}.sl{background:#1f9d4d}.pop .ur{padding:1px 5px}
+.flag .ur{position:absolute;left:1px;bottom:calc(100% - 3px);font-size:11.5px;padding:1px 4px;border:1.5px solid #fff;white-space:nowrap;box-shadow:0 1px 3px #0006}.flag.hit svg{filter:drop-shadow(0 0 4px #ff3d00) drop-shadow(0 0 4px #ff3d00)}
+.ub{flex:none;font-size:13px;min-height:32px;padding:0 7px;color:#8a919c;border-style:dashed}.ub[aria-pressed=true]{background:#e02020;border:1px solid #e02020;color:#fff;font-weight:800}
+.sd{width:11px;height:11px;border-radius:50%;flex:none}.cust>svg,.stop>svg{flex:none}
+.gdc{border:1px solid var(--line);border-radius:10px;padding:2px 10px;margin-top:10px}.gdc .gd{border:0;border-radius:0;background:none;margin:0;padding:2px 0}.gdc .gd+.gd{border-top:1px solid var(--line)}.gdc .gd button{min-height:32px;padding:0 9px;font-size:13px}
+.gd{border-color:#98a1ad;background:#f5f6f8}.gd input,.ck,.gl input{accent-color:#30363f}.gl{border-color:#c4c9d1;gap:5px;padding:0 10px 0 8px}
+#legend .ug{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 10px;font-size:14px;font-weight:700;box-shadow:0 1px 4px #0003}
+@media(max-width:760px){#legend .ug{min-height:36px;padding:0 8px}.gl{padding:0 7px 0 6px;gap:3px}.gl input{width:18px;height:18px}}
