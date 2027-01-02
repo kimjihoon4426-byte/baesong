@@ -100,7 +100,7 @@ function setup(){
 function courseHTML(){const free=S.cust.filter(c=>!owner(c.id)&&vis(c)),cur=K(sel);
   return setup()+`<div class="row"><button class="go grow" data-a="auto">자동으로 나누기</button><button data-a="addk">+ 코스</button></div>
   <div class="depot"><b>${S.depot?'출발지: '+esc(S.depot.n):'출발지가 아직 없습니다'}</b><button data-a="depot">${S.depot?'바꾸기':'출발지 정하기'}</button></div>
-  ${gs().length?`<div class="gdc">${gs().map(g=>gdBar(g,true)).join('')}</div>`:''}<p class="hint">${cur?`지도에서 깃발을 누르면 <b>${esc(cur.name)}</b>에 담기고, 다시 누르면 빠집니다.`:'코스를 고르면 깃발을 눌러 담을 수 있습니다.'}</p>`+
+  <p class="hint">${cur?`지도에서 깃발을 누르면 <b>${esc(cur.name)}</b>에 담기고, 다시 누르면 빠집니다.`:'코스를 고르면 깃발을 눌러 담을 수 있습니다.'}</p>`+
   S.courses.map(k=>{const on=k.id===sel,n=k.stops.length,t=sumText(k);return `<section class="course${on?' on':''}" style="--c:${k.color}"><div class="ch"><button class="chead" data-a="sel" data-k="${esc(k.id)}" aria-expanded="${on}"><span class="dot"></span><b>${esc(k.name)}</b><span>${n}곳${t?' · '+t:''}</span></button><button class="ln" data-a="line" data-k="${esc(k.id)}" aria-pressed="${lineOn(k)}" title="지도에서 경로선 켜기/끄기" aria-label="${esc(k.name)} 경로선">선</button></div>${on?inner(k):''}</section>`}).join('')+
   `<p class="hint">미배정 ${free.length}곳 <button data-a="showfree" style="margin-left:6px">목록 보기</button></p>`}
 function nav(k){const ls=kakaoLinks(k);return ls.length?`<div class="acts">${ls.map((l,i)=>`<a class="btn" target="_blank" rel="noopener" href="${esc(l)}">카카오맵 길찾기${ls.length>1?' '+(i+1):''}</a>`).join('')}</div>`:''}
@@ -115,7 +115,6 @@ function ladder(k){const[f,l]=ends(k),opt=(cur,no,t)=>`<option value="">${t}</op
 function driverHTML(){if(!S.courses.length)return'<p class="hint">아직 배정된 코스가 없습니다. 사장님께 확인해 주세요.</p>';
   return S.courses.map(k=>`<section style="--c:${k.color};margin-bottom:22px"><div class="row"><span class="dot"></span><b style="font-size:19px">${esc(k.name)}</b></div><p class="sum"><b>${k.stops.length}곳</b> ${sumText(k)}</p>${nav(k)}
   <ol>${k.stops.map((id,i)=>{const c=C(id),tel=c.p.replace(/[^\d+]/g,'');return `<li class="stop"><span class="num">${i+1}</span>${svg(c.grp,'','#30363f',22)}<button class="nm" data-a="fly" data-c="${esc(id)}">${ur(c.speed)}${esc(c.n)}<small>${esc(c.a)}</small></button>${tel?`<a href="tel:${tel}">전화</a>`:''}${c.lat!==null?`<a target="_blank" rel="noopener" href="https://map.kakao.com/link/to/${linkPt(c)}">안내</a>`:''}</li>`}).join('')}</ol></section>`).join('')}
-function gdBar(g,pick){const L=gd(g),n=L.length;if(!n)return'';const v=L.filter(shown).length;return `<div class="gd"><label><input type="checkbox" data-gg="${esc(g)}" ${v?'checked':''} ${v&&v<n?'data-some':''}>${svg(g,gc(g)[0],'#30363f',26)}${esc(g)} <small>${v}/${n}곳 보임</small></label>${pick?`<button data-a="gdlist" data-g="${esc(g)}">골라서 보기</button>`:''}</div>`}
 const zip=s=>String(s||'').toLowerCase().replace(/\s/g,''),CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',cho=s=>[...s].map(c=>{const n=c.charCodeAt(0)-44032;return n>=0&&n<11172?CHO[Math.floor(n/588)]:c}).join('');
 const hitQ=(c,t)=>{const n=zip(c.n);return n.includes(t)||(/[ㄱ-ㅎ]/.test(t)&&cho(n).includes(cho(t)))||zip(c.a).includes(t)||(/^[\d-]{3,}$/.test(t)&&c.p.replace(/\D/g,'').includes(t.replace(/\D/g,'')))};
 const nofix=c=>c.lat===null||c.x;
@@ -124,8 +123,7 @@ function custHTML(){const fg=filt.startsWith('g:')?filt.slice(2):'',F={all:()=>t
   const chip=(f,l)=>`<button data-a="filt" data-f="${esc(f)}" aria-pressed="${filt===f}">${l} ${S.cust.filter(F[f]).length}</button>`;
   return setup()+`<div class="row"><input id="q" class="grow" placeholder="업체명, 주소, 전화 찾기" aria-label="거래처 찾기" value="${esc(q)}"><button class="go" data-a="addc" style="flex:none;height:42px">+ 추가</button></div>
   <div class="chips">${chip('all','전체')}${gs().map(g=>chip('g:'+g,esc(g))).join('')}${chip('free','미배정')}${chip('fix','위치 확인')}</div>${filt==='fix'&&S.cust.some(c=>nofix(c)&&c.a)?'<button data-a="geoall">주소로 위치 다시 찾기</button>':''}
-  ${fg?gdBar(fg)+`<div class="acts"><button data-a="gdon" data-g="${esc(fg)}">모두 보이기</button><button data-a="gdoff" data-g="${esc(fg)}">모두 가리기</button></div>`:''}
-  <ul id="cl">${L.map(c=>{const k=owner(c.id);return `<li class="cust">${fg?`<input type="checkbox" class="ck" data-gd="${esc(c.id)}" ${vis(c)?'checked':''} ${k?'disabled title="코스에 담긴 업체는 항상 보입니다"':''} aria-label="${esc(c.n)} 지도에 보이기">`:''}${svg(c.grp,'','#30363f',22)}<button class="nm" data-a="fly" data-c="${esc(c.id)}">${esc(c.n)}<small>${fg?'':gt(c.grp)}${ur(c.speed)}${esc(c.a||'주소 없음')}</small>${nofix(c)?`<small class="warn">${c.lat===null?'지도에 없음. 수정에서 위치를 정하세요':'위치가 대략적입니다. 확인하세요'}</small>`:''}</button>${k?`<span class="tag" style="--c:${k.color}">${esc(k.name)}</span>`:''}<button data-a="edit" data-c="${esc(c.id)}" style="flex:none;font-size:14px;padding:0 9px">수정</button><button class="mini" data-a="delc" data-c="${esc(c.id)}" aria-label="${esc(c.n)} 삭제">✕</button></li>`}).join('')||'<li class="hint">맞는 거래처가 없습니다.</li>'}</ul>`}
+  <ul id="cl">${L.map(c=>{const k=owner(c.id);return `<li class="cust">${svg(c.grp,'','#30363f',22)}<button class="nm" data-a="fly" data-c="${esc(c.id)}">${esc(c.n)}<small>${fg?'':gt(c.grp)}${ur(c.speed)}${esc(c.a||'주소 없음')}</small>${nofix(c)?`<small class="warn">${c.lat===null?'지도에 없음. 수정에서 위치를 정하세요':'위치가 대략적입니다. 확인하세요'}</small>`:''}</button>${k?`<span class="tag" style="--c:${k.color}">${esc(k.name)}</span>`:''}<button data-a="edit" data-c="${esc(c.id)}" style="flex:none;font-size:14px;padding:0 9px">수정</button><button class="mini" data-a="delc" data-c="${esc(c.id)}" aria-label="${esc(c.n)} 삭제">✕</button></li>`}).join('')||'<li class="hint">맞는 거래처가 없습니다.</li>'}</ul>`}
 const linkPt=p=>encodeURIComponent(p.n.replace(/[,\/]/g,' ').slice(0,30))+','+p.lat+','+p.lng;
 function kakaoLinks(k){const p=route(k);if(!p.length)return[];if(p.length===1)return['https://map.kakao.com/link/to/'+linkPt(p[0])];const o=[];for(let i=0;i<p.length-1;i+=6)o.push('https://map.kakao.com/link/by/car/'+p.slice(i,i+7).map(linkPt).join('/'));return o}
 function sheet(k){const t=sumText(k);return `[${k.name}] ${k.stops.length}곳${t?' · '+t:''}\n`+(S.depot?`출발: ${S.depot.n}\n`:'')+k.stops.map((id,i)=>{const c=C(id);return `${i+1}. ${c.n}${c.speed!=='normal'?` (${SP[c.speed][0]})`:''}\n   ${c.a||'주소 없음'}${c.p?'\n   '+c.p:''}`}).join('\n')}
@@ -141,7 +139,8 @@ function act(e){const b=e.target.closest('[data-a]');if(!b)return;const d=b.data
   async sort(){b.disabled=true;await sortCourse();b.disabled=false},copy(){copy(sheet(K(sel)))},up(){swap(i,i-1)},down(){swap(i,i+1)},
   out(){change(()=>K(sel).stops=K(sel).stops.filter(x=>x!==d.c))},fly(){fly(d.c)},auto:autoBox,depot:depotBox,import:importFile,geoall,
   showfree(){tab='cust';filt='free';q='';side();$('#body').scrollTop=0},filt(){filt=d.f;side();$('#body').scrollTop=0},
-  gdlist(){tab='cust';filt='g:'+d.g;q='';side();$('#body').scrollTop=0},gdon(){viewAll(d.g,true)},gdoff(){viewAll(d.g,false)},
+  gopen(){openG=openG===d.g?null:d.g;$('#gp').scrollTop=0;closePop();legend()},
+  gfind(){openG=null;if(!vis(C(d.c)))viewOne(d.c,true);else legend();const c=C(d.c);if(c.lat===null)return custBox(c);hit=c.id;flagsDraw();goTo(c,4);info(at(placeKey(c)))},
   addc(){custBox()},edit(){closePop();custBox(C(d.c))},delc(){del(d.c)},
   urg(){const u=C(d.c).speed!=='urgent';change(()=>C(d.c).speed=u?'urgent':'normal',`${C(d.c).n}: 긴급 ${u?'표시':'해제'}`)},
   speed(){change(()=>C(d.c).speed=d.s);info(at(placeKey(C(d.c))))},
@@ -219,7 +218,23 @@ function driverBox(){box(`<h2>기사님 계정</h2><p style="margin:0">기사님
 // ---------- 카카오 지도
 const LL=p=>new kakao.maps.LatLng(p.lat,p.lng);
 function bar(){const t=pick?'지도를 눌러 위치를 찍으세요':brush?'깃발을 누르면 긴급이 달리고, 다시 누르면 떼어집니다':'';$('#bar').innerHTML=t?`<div><span>${t}</span><button id="p-no">${pick?'취소':'끝내기'}</button></div>`:'';if(t)$('#p-no').onclick=()=>{if(pick)pick.no();else{brush=null;legend();bar()}};map?.setCursor(pick?'crosshair':'')}
-function legend(){const n=S.cust.filter(c=>c.lat!==null&&c.speed==='urgent'&&vis(c)).length;$('#legend').innerHTML=(admin?`<button class="ug" data-a="brush" aria-pressed="${!!brush}" title="누른 뒤 깃발을 누르면 긴급이 달립니다"><b class="ur">긴급</b>${n}</button><button class="go add" data-a="addc">+ 업체 추가</button>`:n?`<span class="ug"><b class="ur">긴급</b>${n}</span>`:'')+(admin?gs().map(g=>`<label class="gl"><input type="checkbox" data-gg="${esc(g)}" ${gd(g).some(shown)?'checked':''}>${svg(g,'','#30363f',18)}${esc(g)}</label>`).join(''):'')+(S.courses.some(k=>k.stops.length)?`<label class="gl"><input type="checkbox" data-line="all" ${S.courses.some(lineOn)?'checked':''}>경로선</label>`:'')}
+let openG=null; // 상단에서 펼친 분류
+function legend(){const f=document.activeElement,fk=f?.closest?.('#legend,#gp')&&['gg','gd','g','line','a'].find(k=>f.dataset[k]),fv=fk&&f.dataset[fk],fin=f?.closest?.('#gp')?'#gp':'#legend';
+  const n=S.cust.filter(c=>c.lat!==null&&c.speed==='urgent'&&vis(c)).length;if(!admin||!gs().includes(openG))openG=null;
+  $('#legend').innerHTML=(admin?`<button class="ug" data-a="brush" aria-pressed="${!!brush}" title="누른 뒤 깃발을 누르면 긴급이 달립니다"><b class="ur">긴급</b>${n}</button><button class="go add" data-a="addc">+ 업체 추가</button>`:n?`<span class="ug"><b class="ur">긴급</b>${n}</span>`:'')
+   +(S.courses.some(k=>k.stops.length)?`<label class="gl ll"><input type="checkbox" data-line="all" ${S.courses.some(lineOn)?'checked':''}>경로선</label>`:'')
+   +(admin?gs().map(g=>{const L=gd(g),v=L.filter(shown).length,o=openG===g;return `<div class="gc${o?' on':''}"><label><input type="checkbox" data-gg="${esc(g)}" ${v?'checked':''} ${v&&v<L.length?'data-some':''} aria-label="${esc(g)} 모두 보이기"></label><button data-a="gopen" data-g="${esc(g)}" aria-expanded="${o}" title="업체 골라서 보기">${svg(g,gc(g)[0],'#30363f',24)}<span>${esc(g)}</span><small>${L.filter(vis).length}</small><i aria-hidden="true"></i></button></div>`}).join(''):'');
+  const P=$('#gp');P.hidden=!openG;
+  if(openG){const L=gd(openG),top=P.scrollTop,own=L.filter(c=>owner(c.id)).length;
+    P.innerHTML=`<div class="gh">${svg(openG,gc(openG)[0],'#30363f',24)}<b>${esc(openG)}</b><small>${L.filter(vis).length}/${L.length}곳 보임</small><button data-a="gopen" data-g="${esc(openG)}" aria-label="닫기">✕</button></div>${own?`<p class="hint">코스에 담긴 ${own}곳은 체크를 꺼도 항상 보입니다.</p>`:''}<ul>`+
+     L.map(c=>{const k=owner(c.id);return `<li><label><input type="checkbox" data-gd="${esc(c.id)}" ${vis(c)?'checked':''} ${k?'disabled':''} aria-label="${esc(c.n)} 지도에 보이기"></label><button data-a="gfind" data-c="${esc(c.id)}" title="지도에서 찾기">${ur(c.speed==='urgent'?'urgent':'')}<span>${esc(c.n)}</span></button>${k?`<span class="tag" style="--c:${k.color}">${esc(k.name)}</span>`:''}</li>`}).join('')+'</ul>';
+    const a=$('#legend .gc.on').getBoundingClientRect(),w=innerWidth<=760?innerWidth-12:330;
+    P.style.cssText=`top:${a.bottom+5}px;left:${innerWidth<=760?6:Math.min(a.left,innerWidth-w-10)}px;width:${w}px;max-height:${Math.min(innerWidth<=760?460:520,innerHeight-a.bottom-15)}px`;P.scrollTop=top}
+  document.querySelectorAll('#legend [data-some]').forEach(x=>x.indeterminate=true);
+  if(fk)document.querySelector(`${fin} [data-${fk}="${CSS.escape(fv)}"]`)?.focus({preventScroll:true})}
+const shutG=()=>{if(openG){openG=null;legend()}};
+document.addEventListener('pointerdown',e=>{if(openG&&!e.target.closest('#gp,#legend'))shutG()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')shutG()});addEventListener('resize',()=>{if(openG)legend()});
 const at=key=>S.cust.filter(c=>c.lat!==null&&vis(c)&&placeKey(c)===key);
 const top3=cs=>['urgent','normal','slow'].find(s=>cs.some(c=>c.speed===s));
 function flagsDraw(){if(!map)return;const g=new Map();for(const c of S.cust)if(c.lat!==null&&vis(c)){const k=placeKey(c);g.has(k)?g.get(k).push(c):g.set(k,[c])}
@@ -251,9 +266,10 @@ function info(cs){closePop();if(!map||!cs.length||cs[0].lat===null)return;const 
   if(innerWidth<=760){el.classList.add('sheet');document.body.append(el);pop={setMap(){el.remove()}};return}
   pop=new kakao.maps.CustomOverlay({position:LL(cs[0]),content:el,yAnchor:1.18,zIndex:9,clickable:true});pop.setMap(map);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!el.isConnected)return;const gap=$('#legend').getBoundingClientRect().bottom+10-el.getBoundingClientRect().top;if(gap>0)map.panBy(0,-Math.ceil(gap))}))}
-function goTo(p,l){if(!map)return;if(map.getLevel()>l)map.setLevel(l);map.setCenter(LL(p))}
+const cover=()=>Math.max(0,$('#legend').getBoundingClientRect().bottom-$('#map').getBoundingClientRect().top);
+function goTo(p,l){if(!map)return;if(map.getLevel()>l)map.setLevel(l);map.setCenter(LL(p));if(innerWidth<=760)map.panBy(0,-Math.round(cover()/2))} // 휴대폰: 상단 버튼에 가리지 않게
 function fly(id){const c=C(id);if(c.lat===null)return admin&&custBox(c);hit=id;flagsDraw();goTo(c,4);if(tab==='cust'||!admin)info([c])}
-function fit(p){if(!map||!p.length)return;if(p.length===1)return goTo(p[0],4);const b=new kakao.maps.LatLngBounds();p.forEach(x=>b.extend(LL(x)));map.setBounds(b,70,50,50,50)}
+function fit(p){if(!map||!p.length)return;if(p.length===1)return goTo(p[0],4);const b=new kakao.maps.LatLngBounds();p.forEach(x=>b.extend(LL(x)));map.setBounds(b,Math.min(cover()+35,$('#map').clientHeight*.6),50,innerWidth<=760?15:50,innerWidth<=760?15:50)}
 function fitAll(){fit(admin?S.cust.filter(c=>c.lat!==null&&vis(c)&&km(c,HUB)<17):S.courses.flatMap(route))}
 function lines(){if(!map)return;linesOn.forEach(l=>l.setMap(null));linesOn=S.courses.filter(lineOn).flatMap(k=>{const p=route(k);if(p.length<2)return[];const r=road(k),real=r?.path,path=[];if(real)for(let i=0;i<real.length;i+=2)path.push(new kakao.maps.LatLng(real[i+1],real[i]));else p.forEach(x=>path.push(LL(x)));
   const on=!sel||sel===k.id,l=new kakao.maps.Polyline({path,strokeColor:k.color,strokeWeight:on?5:3,strokeOpacity:on?.85:.25,strokeStyle:real?'solid':'shortdash',zIndex:on?2:1});l.setMap(map);return[l]})}
